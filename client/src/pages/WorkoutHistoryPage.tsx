@@ -1,20 +1,32 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval,
   getDay, isSameDay, addMonths, subMonths,
 } from 'date-fns';
 import { progressApi } from '../api/progress';
 import { workoutsApi } from '../api/workouts';
+import { useWorkoutStore } from '../store/workoutStore';
 import Spinner from '../components/ui/Spinner';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function WorkoutHistoryPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const setActiveWorkout = useWorkoutStore(s => s.setActiveWorkout);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+
+  const duplicateWorkout = useMutation({
+    mutationFn: (id: number) => workoutsApi.duplicate(id),
+    onSuccess: (workout) => {
+      qc.invalidateQueries({ queryKey: ['workouts'] });
+      setActiveWorkout({ id: workout.id, name: workout.name, startedAt: workout.startedAt, elapsedSeconds: 0 });
+      navigate(`/workout/${workout.id}`);
+    },
+  });
 
   const { data: calendarData, isLoading: calLoading } = useQuery({
     queryKey: ['calendar', format(currentMonth, 'yyyy-MM')],
@@ -146,15 +158,17 @@ export default function WorkoutHistoryPage() {
             ) : selectedDayData && selectedWorkouts && selectedWorkouts.length > 0 ? (
               <div>
                 {selectedWorkouts.map(w => (
-                  <button
+                  <div
                     key={w.id}
-                    onClick={() => navigate(`/workout/${w.id}/detail`)}
-                    className="w-full text-left flex items-center px-4 py-4 border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors min-h-[64px]"
+                    className="flex items-center px-4 py-3 border-b border-gray-50 last:border-0 min-h-[64px]"
                   >
-                    <div className="flex-1 min-w-0">
+                    <button
+                      onClick={() => navigate(`/workout/${w.id}/detail`)}
+                      className="flex-1 text-left min-w-0"
+                    >
                       <p className="font-semibold text-gray-900">{w.name}</p>
                       <div className="flex gap-3 mt-0.5">
-                        {w.exercises.length > 0 && (
+                        {(w.exercises?.length ?? 0) > 0 && (
                           <span className="text-xs text-gray-400">
                             {w.exercises.length} exercise{w.exercises.length !== 1 ? 's' : ''}
                             {' · '}
@@ -165,11 +179,23 @@ export default function WorkoutHistoryPage() {
                           <span className="text-xs text-gray-400">{w.durationMinutes} min</span>
                         )}
                       </div>
+                    </button>
+                    <div className="flex items-center gap-1 shrink-0 ml-2">
+                      <button
+                        onClick={() => duplicateWorkout.mutate(w.id)}
+                        disabled={duplicateWorkout.isPending}
+                        title="Duplicate this workout"
+                        className="text-blue-500 hover:text-blue-700 p-2 rounded-lg hover:bg-blue-50 transition-colors disabled:opacity-40 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                      </button>
+                      <svg className="w-4 h-4 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
                     </div>
-                    <svg className="w-4 h-4 text-gray-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
+                  </div>
                 ))}
               </div>
             ) : (

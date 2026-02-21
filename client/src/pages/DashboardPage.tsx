@@ -40,6 +40,15 @@ export default function DashboardPage() {
     },
   });
 
+  const duplicateWorkout = useMutation({
+    mutationFn: (id: number) => workoutsApi.duplicate(id),
+    onSuccess: (workout) => {
+      qc.invalidateQueries({ queryKey: ['workouts'] });
+      setActiveWorkout({ id: workout.id, name: workout.name, startedAt: workout.startedAt, elapsedSeconds: 0 });
+      navigate(`/workout/${workout.id}`);
+    },
+  });
+
   function handleQuickStart(e: React.FormEvent) {
     e.preventDefault();
     createWorkout.mutate({ name: quickName || `Workout ${format(new Date(), 'MMM d')}` });
@@ -117,19 +126,33 @@ export default function DashboardPage() {
           ) : recentWorkouts && recentWorkouts.length > 0 ? (
             <div className="space-y-2">
               {recentWorkouts.map(w => (
-                <button
+                <div
                   key={w.id}
-                  onClick={() => navigate(`/workout/${w.id}/detail`)}
-                  className="w-full text-left flex items-center justify-between py-3 border-b border-gray-100 last:border-0 min-h-[44px]"
+                  className="flex items-center py-2 border-b border-gray-100 last:border-0 min-h-[44px]"
                 >
-                  <div>
-                    <p className="font-medium text-sm">{w.name}</p>
+                  <button
+                    onClick={() => navigate(`/workout/${w.id}/detail`)}
+                    className="flex-1 text-left min-w-0"
+                  >
+                    <p className="font-medium text-sm truncate">{w.name}</p>
                     <p className="text-xs text-gray-500">{format(new Date(w.startedAt), 'MMM d, yyyy')}</p>
+                  </button>
+                  <div className="flex items-center gap-2 shrink-0 ml-2">
+                    {w.durationMinutes && (
+                      <span className="text-xs text-gray-400">{w.durationMinutes}m</span>
+                    )}
+                    <button
+                      onClick={() => duplicateWorkout.mutate(w.id)}
+                      disabled={duplicateWorkout.isPending}
+                      title="Duplicate this workout"
+                      className="text-blue-500 hover:text-blue-700 p-1.5 rounded-lg hover:bg-blue-50 transition-colors disabled:opacity-40 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                    </button>
                   </div>
-                  {w.durationMinutes && (
-                    <span className="text-xs text-gray-400">{w.durationMinutes}m</span>
-                  )}
-                </button>
+                </div>
               ))}
             </div>
           ) : (

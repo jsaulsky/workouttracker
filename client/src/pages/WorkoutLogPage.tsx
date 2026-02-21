@@ -198,6 +198,9 @@ export default function WorkoutLogPage() {
         {workout.exercises.map(exercise => {
           const isCardio = exercise.exerciseType === 'cardio';
           const notesExpanded = expandedNotes.has(exercise.id) || !!exercise.notes;
+          const prevExercise = workout.previousSession?.exercises.find(
+            e => e.exerciseName === exercise.exerciseName
+          );
 
           return (
             <div key={exercise.id} className="bg-white rounded-xl border border-gray-200 shadow-sm">
@@ -226,6 +229,16 @@ export default function WorkoutLogPage() {
                 </div>
               </div>
 
+              {/* Previous exercise notes reference */}
+              {prevExercise?.notes && (
+                <div className="px-4 pb-1 flex items-start gap-1.5">
+                  <svg className="w-3 h-3 text-blue-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p className="text-[11px] text-blue-400 italic">Last time: {prevExercise.notes}</p>
+                </div>
+              )}
+
               {/* Exercise notes */}
               {notesExpanded && (
                 <div className="px-4 pb-2">
@@ -245,7 +258,7 @@ export default function WorkoutLogPage() {
               )}
 
               {/* Column headers */}
-              <div className="grid grid-cols-[20px_2fr_1fr_48px_128px] gap-1.5 px-3 pb-1 text-xs text-gray-400 font-medium">
+              <div className="grid grid-cols-[20px_1fr_1fr_48px_128px] gap-1.5 px-3 pb-1 text-xs text-gray-400 font-medium">
                 <span>#</span>
                 <span className="text-center">{isCardio ? 'Duration' : `Weight (${workout.weightUnit})`}</span>
                 <span className="text-center">{isCardio ? `Dist (${workout.weightUnit === 'kg' ? 'km' : 'mi'})` : 'Reps'}</span>
@@ -262,6 +275,7 @@ export default function WorkoutLogPage() {
                     isCardio={isCardio}
                     weightUnit={workout.weightUnit}
                     distanceUnit={workout.weightUnit === 'kg' ? 'km' : 'mi'}
+                    prevSet={prevExercise?.sets.find(s => s.setNumber === set.setNumber) ?? null}
                     onUpdate={(setId, data) => updateSet.mutate({ exerciseId: exercise.id, setId, data })}
                     onDelete={(setId) => deleteSet.mutate({ exerciseId: exercise.id, setId })}
                   />

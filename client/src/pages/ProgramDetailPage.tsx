@@ -74,65 +74,69 @@ function CellEditModal({ templateId, exerciseName, exerciseId, sets, onClose, on
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm p-5 max-h-[80vh] overflow-y-auto">
-        <h3 className="font-semibold text-gray-900 mb-1">{exerciseName}</h3>
-        <p className="text-xs text-gray-400 mb-4">Edit target sets</p>
+      <div className="relative bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-sm flex flex-col max-h-[80vh]">
+        {/* Scrollable content */}
+        <div className="p-5 overflow-y-auto flex-1">
+          <h3 className="font-semibold text-gray-900 mb-1">{exerciseName}</h3>
+          <p className="text-xs text-gray-400 mb-4">Edit target sets</p>
 
-        <div className="grid grid-cols-[24px_1fr_1fr_1fr_32px] gap-2 text-xs text-gray-400 font-medium mb-1 px-1">
-          <span>#</span>
-          <span className="text-center">Reps</span>
-          <span className="text-center">Weight</span>
-          <span className="text-center">RPE</span>
-          <span />
+          <div className="grid grid-cols-[24px_1fr_1fr_1fr_32px] gap-2 text-xs text-gray-400 font-medium mb-1 px-1">
+            <span>#</span>
+            <span className="text-center">Reps</span>
+            <span className="text-center">Weight</span>
+            <span className="text-center">RPE</span>
+            <span />
+          </div>
+
+          {localSets.map((s, i) => (
+            <div key={s.id} className="grid grid-cols-[24px_1fr_1fr_1fr_32px] gap-2 mb-2 items-center">
+              <span className="text-sm text-gray-400 text-center">{i + 1}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                value={s.targetReps ?? ''}
+                onChange={e => setLocalSets(prev => prev.map(x => x.id === s.id ? { ...x, targetReps: e.target.value ? parseInt(e.target.value) : null } : x))}
+                placeholder="—"
+                className="border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 w-full"
+              />
+              <input
+                type="number"
+                inputMode="decimal"
+                value={s.targetWeight ?? ''}
+                onChange={e => setLocalSets(prev => prev.map(x => x.id === s.id ? { ...x, targetWeight: e.target.value ? parseFloat(e.target.value) : null } : x))}
+                placeholder="—"
+                className="border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 w-full"
+              />
+              <input
+                type="number"
+                inputMode="decimal"
+                value={s.targetRpe ?? ''}
+                onChange={e => setLocalSets(prev => prev.map(x => x.id === s.id ? { ...x, targetRpe: e.target.value ? parseFloat(e.target.value) : null } : x))}
+                placeholder="—"
+                min="1" max="10" step="0.5"
+                className="border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 w-full"
+              />
+              <button
+                onClick={() => deleteSet.mutate(s.id)}
+                className="flex items-center justify-center text-gray-300 hover:text-red-400 min-h-[36px]"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          ))}
+
+          <button
+            onClick={() => addSet.mutate()}
+            className="text-blue-600 text-sm mt-1 min-h-[36px]"
+          >
+            + Add Set
+          </button>
         </div>
 
-        {localSets.map((s, i) => (
-          <div key={s.id} className="grid grid-cols-[24px_1fr_1fr_1fr_32px] gap-2 mb-2 items-center">
-            <span className="text-sm text-gray-400 text-center">{i + 1}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              value={s.targetReps ?? ''}
-              onChange={e => setLocalSets(prev => prev.map(x => x.id === s.id ? { ...x, targetReps: e.target.value ? parseInt(e.target.value) : null } : x))}
-              placeholder="—"
-              className="border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 w-full"
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              value={s.targetWeight ?? ''}
-              onChange={e => setLocalSets(prev => prev.map(x => x.id === s.id ? { ...x, targetWeight: e.target.value ? parseFloat(e.target.value) : null } : x))}
-              placeholder="—"
-              className="border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 w-full"
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              value={s.targetRpe ?? ''}
-              onChange={e => setLocalSets(prev => prev.map(x => x.id === s.id ? { ...x, targetRpe: e.target.value ? parseFloat(e.target.value) : null } : x))}
-              placeholder="—"
-              min="1" max="10" step="0.5"
-              className="border border-gray-200 rounded-lg px-2 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 w-full"
-            />
-            <button
-              onClick={() => deleteSet.mutate(s.id)}
-              className="flex items-center justify-center text-gray-300 hover:text-red-400 min-h-[36px]"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        ))}
-
-        <button
-          onClick={() => addSet.mutate()}
-          className="text-blue-600 text-sm mt-1 mb-4 min-h-[36px]"
-        >
-          + Add Set
-        </button>
-
-        <div className="flex gap-2">
+        {/* Action buttons — outside scroll area, always visible above keyboard */}
+        <div className="flex gap-2 px-5 py-4 border-t border-gray-100 bg-white rounded-b-2xl shrink-0">
           <button onClick={onClose} className="flex-1 py-3 border border-gray-300 rounded-xl text-sm font-medium">Cancel</button>
           <button
             onClick={saveAll}
@@ -184,6 +188,11 @@ export default function ProgramDetailPage() {
   const duplicateWeek = useMutation({
     mutationFn: ({ sourceWeekLabel, targetWeekLabel }: { sourceWeekLabel: string; targetWeekLabel: string }) =>
       programsApi.duplicateWeek(parseInt(id!), { sourceWeekLabel, targetWeekLabel }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['program', id] }),
+  });
+
+  const duplicateTemplate = useMutation({
+    mutationFn: (templateId: number) => templatesApi.duplicate(templateId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['program', id] }),
   });
 
@@ -313,6 +322,14 @@ export default function ProgramDetailPage() {
                         </button>
                         <div className="w-px bg-gray-100" />
                         <button
+                          onClick={() => duplicateTemplate.mutate(t.id)}
+                          disabled={duplicateTemplate.isPending}
+                          className="flex-1 py-2.5 text-sm text-blue-500 hover:bg-blue-50 transition-colors min-h-[44px] disabled:opacity-50"
+                        >
+                          Duplicate
+                        </button>
+                        <div className="w-px bg-gray-100" />
+                        <button
                           onClick={() => navigate(`/templates/${t.id}/edit`)}
                           className="flex-1 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors min-h-[44px]"
                         >
@@ -348,6 +365,8 @@ export default function ProgramDetailPage() {
                     </div>
                     <div className="flex border-t border-gray-100">
                       <button onClick={() => startWorkout.mutate(t)} disabled={startWorkout.isPending} className="flex-1 py-2.5 text-sm font-medium text-blue-600 hover:bg-blue-50 min-h-[44px]">Start</button>
+                      <div className="w-px bg-gray-100" />
+                      <button onClick={() => duplicateTemplate.mutate(t.id)} disabled={duplicateTemplate.isPending} className="flex-1 py-2.5 text-sm text-blue-500 hover:bg-blue-50 min-h-[44px] disabled:opacity-50">Duplicate</button>
                       <div className="w-px bg-gray-100" />
                       <button onClick={() => navigate(`/templates/${t.id}/edit`)} className="flex-1 py-2.5 text-sm text-gray-600 hover:bg-gray-50 min-h-[44px]">Edit</button>
                       <div className="w-px bg-gray-100" />

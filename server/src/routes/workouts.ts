@@ -5,7 +5,7 @@ import {
   workoutLogs, logExercises, logSets,
   workoutTemplates, templateExercises, templateSets,
 } from '../db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, gte, lte } from 'drizzle-orm';
 import { userPreferences } from '../db/schema';
 import { authenticateToken, AuthenticatedRequest } from '../middleware/auth';
 
@@ -32,37 +32,16 @@ router.get('/', (req: AuthenticatedRequest, res: Response): void => {
   const { from, to, page = '1', limit = '20' } = req.query as Record<string, string>;
   const offset = (parseInt(page) - 1) * parseInt(limit);
 
-  let query = db.select().from(workoutLogs)
-    .where(eq(workoutLogs.userId, req.userId!))
+  const conditions: ReturnType<typeof eq>[] = [eq(workoutLogs.userId, req.userId!)];
+  if (from) conditions.push(gte(workoutLogs.startedAt, from));
+  if (to) conditions.push(lte(workoutLogs.startedAt, to));
+
+  const logs = db.select().from(workoutLogs)
+    .where(and(...conditions))
     .orderBy(desc(workoutLogs.startedAt))
     .limit(parseInt(limit))
-    .offset(offset);
-
-  // Note: drizzle doesn't easily support dynamic where chaining on SQLite;
-  // use raw SQL for date filtering
-  let logs;
-  if (from && to) {
-    logs = sqlite.prepare(`
-      SELECT * FROM workout_logs
-      WHERE user_id = ? AND started_at >= ? AND started_at <= ?
-      ORDER BY started_at DESC
-      LIMIT ? OFFSET ?
-    `).all(req.userId, from, to, parseInt(limit), offset);
-  } else if (from) {
-    logs = sqlite.prepare(`
-      SELECT * FROM workout_logs
-      WHERE user_id = ? AND started_at >= ?
-      ORDER BY started_at DESC
-      LIMIT ? OFFSET ?
-    `).all(req.userId, from, parseInt(limit), offset);
-  } else {
-    logs = db.select().from(workoutLogs)
-      .where(eq(workoutLogs.userId, req.userId!))
-      .orderBy(desc(workoutLogs.startedAt))
-      .limit(parseInt(limit))
-      .offset(offset)
-      .all();
-  }
+    .offset(offset)
+    .all();
 
   res.json(logs);
 });
@@ -159,7 +138,7 @@ router.get('/:id', (req: AuthenticatedRequest, res: Response): void => {
 
   const fullLog = getFullLog(id);
 
-  // Fetch previous session if this workout has a template
+  // Fetch previous session: prefer templateId lookup, fall back to sourceWorkoutId
   let previousSession = null;
   if (log.templateId) {
     const prev = sqlite.prepare(`
@@ -172,6 +151,10 @@ router.get('/:id', (req: AuthenticatedRequest, res: Response): void => {
     if (prev) {
       previousSession = getFullLog(prev.id);
     }
+  }
+
+  if (!previousSession && log.sourceWorkoutId) {
+    previousSession = getFullLog(log.sourceWorkoutId);
   }
 
   res.json({ ...fullLog, previousSession });
@@ -197,6 +180,57 @@ router.patch('/:id', (req: AuthenticatedRequest, res: Response): void => {
 
   db.update(workoutLogs).set(parse.data).where(eq(workoutLogs.id, id)).run();
   res.json(getFullLog(id));
+});
+
+// POST /api/workouts/:id/duplicate
+router.post('/:id/duplicate', (req: AuthenticatedRequest, res: Response): void => {
+  const id = parseInt(req.params.id);
+  const source = db.select().from(workoutLogs)
+    .where(and(eq(workoutLogs.id, id), eq(workoutLogs.userId, req.userId!)))
+    .get();
+  if (!source) { res.status(404).json({ error: 'Workout not found' }); return; }
+
+  const dodup = sqlite.transaction(() => {
+    const newLog = db.insert(workoutLogs).values({
+      userId: req.userId!,
+      name: source.name,
+      startedAt: new Date().toISOString(),
+      weightUnit: source.weightUnit,
+      sourceWorkoutId: source.id,
+    }).returning().get();
+
+    const exercises = db.select().from(logExercises)
+      .where(eq(logExercises.workoutLogId, id))
+      .all();
+
+    for (const exercise of exercises) {
+      const newExercise = db.insert(logExercises).values({
+        workoutLogId: newLog.id,
+        exerciseName: exercise.exerciseName,
+        exerciseType: exercise.exerciseType,
+        notes: null,
+        sortOrder: exercise.sortOrder,
+      }).returning().get();
+
+      const sets = db.select().from(logSets)
+        .where(eq(logSets.logExerciseId, exercise.id))
+        .all();
+
+      for (const set of sets) {
+        db.insert(logSets).values({
+          logExerciseId: newExercise.id,
+          setNumber: set.setNumber,
+        }).run();
+      }
+    }
+
+    return newLog.id;
+  });
+
+  const newId = dodup();
+  const newWorkout = getFullLog(newId);
+  const sourceWorkout = getFullLog(id);
+  res.status(201).json({ ...newWorkout, previousSession: sourceWorkout });
 });
 
 // DELETE /api/workouts/:id

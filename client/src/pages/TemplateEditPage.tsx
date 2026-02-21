@@ -55,7 +55,10 @@ export default function TemplateEditPage() {
   const updateTemplate = useMutation({
     mutationFn: (data: { name: string }) =>
       templatesApi.update(parseInt(id!), data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['template', id] }),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: ['template', id] });
+      qc.invalidateQueries({ queryKey: ['program', String(updated.programId)] });
+    },
   });
 
   function handleAddExercise(e: React.FormEvent) {

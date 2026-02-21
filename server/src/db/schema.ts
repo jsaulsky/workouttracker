@@ -57,6 +57,7 @@ export const workoutLogs = sqliteTable('workout_logs', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   templateId: integer('template_id').references(() => workoutTemplates.id, { onDelete: 'set null' }),
+  sourceWorkoutId: integer('source_workout_id'),
   name: text('name').notNull(),
   startedAt: text('started_at').notNull(),
   finishedAt: text('finished_at'),

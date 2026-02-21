@@ -9,6 +9,7 @@ interface SetRowProps {
   isCardio: boolean;
   weightUnit: 'lbs' | 'kg';
   distanceUnit: 'km' | 'mi';
+  prevSet?: LogSet | null;
   onUpdate: (setId: number, data: Partial<LogSet>) => void;
   onDelete: (setId: number) => void;
 }
@@ -34,7 +35,7 @@ function parseDuration(val: string): number | null {
 
 export default function SetRow({
   set, setIndex, isCardio, weightUnit, distanceUnit,
-  onUpdate, onDelete,
+  prevSet, onUpdate, onDelete,
 }: SetRowProps) {
   const [showRPE, setShowRPE] = useState(false);
   const [showNotes, setShowNotes] = useState(!!set.notes);
@@ -98,8 +99,8 @@ export default function SetRow({
             </>
           ) : (
             <>
-              {/* Weight — wider column */}
-              <div className="flex-[2] relative">
+              {/* Weight */}
+              <div className="flex-1 relative">
                 <input
                   ref={weightRef}
                   type="number"
@@ -117,7 +118,7 @@ export default function SetRow({
                   {weightUnit}
                 </span>
               </div>
-              {/* Reps — narrower column */}
+              {/* Reps */}
               <input
                 ref={repsRef}
                 type="number"
@@ -196,6 +197,30 @@ export default function SetRow({
             </button>
           </div>
         </div>
+
+        {/* Previous session reference */}
+        {prevSet && (
+          <div className="ml-6 mt-0.5 flex items-center gap-1 text-[11px] text-blue-400">
+            <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>
+              {isCardio
+                ? [
+                    prevSet.durationSeconds != null ? formatDuration(prevSet.durationSeconds) : null,
+                    prevSet.distance != null ? `${prevSet.distance} ${distanceUnit}` : null,
+                  ].filter(Boolean).join(' · ') || '—'
+                : [
+                    prevSet.weight != null ? `${prevSet.weight} ${weightUnit}` : null,
+                    prevSet.reps != null ? `${prevSet.reps} reps` : null,
+                  ].filter(Boolean).join(' × ') || '—'
+              }
+              {prevSet.rpe != null && ` · RPE ${prevSet.rpe}`}
+              {prevSet.notes ? ` · "${prevSet.notes}"` : ''}
+              {prevSet.hitFailure ? ' · failed' : ''}
+            </span>
+          </div>
+        )}
 
         {/* Inline notes row */}
         {showNotes ? (

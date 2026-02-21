@@ -29,6 +29,7 @@ export interface WorkoutLog {
   id: number;
   userId: number;
   templateId: number | null;
+  sourceWorkoutId: number | null;
   name: string;
   startedAt: string;
   finishedAt: string | null;
@@ -71,4 +72,7 @@ export const workoutsApi = {
 
   deleteSet: (logId: number, exerciseId: number, setId: number) =>
     api.delete(`/workouts/${logId}/exercises/${exerciseId}/sets/${setId}`),
+
+  duplicate: (id: number) =>
+    api.post<WorkoutLog>(`/workouts/${id}/duplicate`).then(r => r.data),
 };

@@ -2,6 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { workoutsApi } from '../api/workouts';
+import { useWorkoutStore } from '../store/workoutStore';
 import SessionComparison from '../components/comparison/SessionComparison';
 import Spinner from '../components/ui/Spinner';
 
@@ -9,6 +10,7 @@ export default function WorkoutDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const setActiveWorkout = useWorkoutStore(s => s.setActiveWorkout);
 
   const { data: workout, isLoading } = useQuery({
     queryKey: ['workout', id],
@@ -21,6 +23,15 @@ export default function WorkoutDetailPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['workouts'] });
       navigate('/history');
+    },
+  });
+
+  const duplicateWorkout = useMutation({
+    mutationFn: () => workoutsApi.duplicate(parseInt(id!)),
+    onSuccess: (newWorkout) => {
+      qc.invalidateQueries({ queryKey: ['workouts'] });
+      setActiveWorkout({ id: newWorkout.id, name: newWorkout.name, startedAt: newWorkout.startedAt, elapsedSeconds: 0 });
+      navigate(`/workout/${newWorkout.id}`);
     },
   });
 
@@ -41,6 +52,13 @@ export default function WorkoutDetailPage() {
             </svg>
           </button>
           <h1 className="flex-1 text-xl font-bold truncate">{workout.name}</h1>
+          <button
+            onClick={() => duplicateWorkout.mutate()}
+            disabled={duplicateWorkout.isPending}
+            className="text-blue-500 text-sm min-h-[44px] px-2 disabled:opacity-50"
+          >
+            {duplicateWorkout.isPending ? 'Copying...' : 'Duplicate'}
+          </button>
           <button
             onClick={() => {
               if (confirm('Delete this workout?')) deleteWorkout.mutate();
