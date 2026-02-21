@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Build output
+dist/
+client/dist/
+server/dist/
+
+# SQLite database files (never commit the DB)
+*.db
+*.db-shm
+*.db-wal
+
+# Environment files (secrets)
+.env
+server/.env
+client/.env
+client/.env.local
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

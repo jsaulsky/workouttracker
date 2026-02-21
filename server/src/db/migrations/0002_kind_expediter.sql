@@ -1,0 +1,1 @@
+ALTER TABLE `workout_logs` ADD `weight_unit` text DEFAULT 'lbs' NOT NULL;
